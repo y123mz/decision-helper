@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>学生决策助手</title>
+    <meta name="description" content="纠结吃什么、干什么？问它！">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E5%AD%A6%E7%94%9F%E5%86%B3%E7%AD%96%E5%8A%A9%E6%89%8B%22%2C%22short_name%22%3A%22%E5%86%B3%E7%AD%96%E5%8A%A9%E6%89%8B%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23fef9f4%22%2C%22theme_color%22%3A%22%236366f1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Ccircle%20cx%3D'50'%20cy%3D'50'%20r%3D'48'%20fill%3D'%236366f1'%2F%3E%3Ctext%20x%3D'50'%20y%3D'65'%20font-size%3D'50'%20text-anchor%3D'middle'%20fill%3D'white'%3E%F0%9F%8E%AF%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22100x100%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="决策助手">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%236366f1'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='white'%3E🎯%3C/text%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg: #fef9f4;
+            --card-bg: #ffffff;
+            --text: #3d322b;
+            --text-secondary: #7a6e65;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --border: #e8ddd4;
+            --shadow: 0 6px 24px rgba(0,0,0,0.05);
+            --shadow-lg: 0 14px 40px rgba(0,0,0,0.08);
+            --radius: 20px;
+            --radius-sm: 12px;
+            --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px;
+            background-image:
+                radial-gradient(ellipse at 20% 30%, rgba(99,102,241,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 70%, rgba(16,185,129,0.03) 0%, transparent 60%);
+        }
+        .app-container { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 16px; }
+        .header { text-align: center; padding: 4px 0; display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; }
+        .header .icon-row { font-size: 44px; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header .badge { font-size: 0.7rem; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+        .badge-ai { background: #eef2ff; color: #6366f1; border: 1px solid #c7d2fe; }
+        .badge-local { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .header .settings-btn { position: absolute; right: 0; background: #fff; border: 1.5px solid var(--border); border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; transition: var(--transition); box-shadow: var(--shadow); }
+        .header .settings-btn:hover { border-color: var(--accent); box-shadow: var(--shadow-lg); transform: rotate(30deg); }
+        .card { background: var(--card-bg); border-radius: var(--radius); padding: 20px 18px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: var(--transition); }
+        .card:hover { box-shadow: var(--shadow-lg); }
+        .input-section { display: flex; flex-direction: column; gap: 10px; }
+        .question-input { width: 100%; padding: 14px 18px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 1rem; background: #fefdfc; color: var(--text); font-family: inherit; transition: var(--transition); letter-spacing: -0.01em; resize: none; }
+        .question-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(99,102,241,0.08); background: #fff; }
+        .question-input::placeholder { color: #c4b8ae; font-style: italic; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { padding: 12px 20px; border-radius: 30px; border: none; font-weight: 600; font-size: 0.93rem; cursor: pointer; transition: var(--transition); white-space: nowrap; font-family: inherit; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+        .btn-primary { background: var(--accent); color: #fff; flex: 1; min-width: 120px; box-shadow: 0 4px 14px rgba(99,102,241,0.25); }
+        .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 6px 22px rgba(99,102,241,0.35); transform: translateY(-2px); }
+        .btn-primary:active { transform: scale(0.96); }
+        .btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; box-shadow: none; transform: none; }
+        .btn-outline { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+        .btn-outline:hover { background: #eef2ff; }
+        .btn-sm { padding: 6px 14px; font-size: 0.78rem; border-radius: 16px; }
+        .quick-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+        .tag { padding: 8px 14px; border-radius: 22px; font-size: 0.8rem; cursor: pointer; border: 1.5px solid #e0d6cc; background: #fdfaf7; color: #6b5e52; transition: var(--transition); user-select: none; font-weight: 500; white-space: nowrap; }
+        .tag:hover { background: #eef2ff; border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+        .tag:active { transform: scale(0.94); }
+        .tag.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .result-area { text-align: center; min-height: 60px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; transition: all 0.3s; padding: 8px 0; }
+        .result-answer { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; opacity: 0; transform: translateY(15px); transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275); color: #3d322b; word-break: break-word; line-height: 1.5; }
+        .result-answer.show { opacity: 1; transform: translateY(0); }
+        .result-thinking { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.9rem; }
+        .dot-flashing { display: flex; gap: 4px; }
+        .dot-flashing span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: dotFlashing 1.2s infinite ease-in-out; }
+        .dot-flashing span:nth-child(2) { animation-delay: 0.15s; }
+        .dot-flashing span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes dotFlashing { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.3); } }
+        .error-msg { color: var(--red); font-size: 0.85rem; background: #fef2f2; padding: 8px 14px; border-radius: 10px; border: 1px solid #fecaca; }
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.35); z-index:100; display:flex; align-items:center; justify-content:center; animation: fadeInOverlay 0.25s ease-out; }
+        @keyframes fadeInOverlay { from{opacity:0;} to{opacity:1;} }
+        .modal { background:#fff; border-radius:var(--radius); padding:24px 20px; width:90%; max-width:460px; max-height:85vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.3s cubic-bezier(0.175,0.885,0.32,1.275); }
+        @keyframes slideUp { from{transform:translateY(40px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+        .modal h3 { font-size:1.2rem; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .modal label { display:block; font-weight:600; font-size:0.85rem; margin-bottom:4px; color:var(--text); }
+        .modal select, .modal input[type="password"], .modal input[type="text"] { width:100%; padding:10px 14px; border:2px solid var(--border); border-radius:10px; font-size:0.9rem; font-family:inherit; background:#fefdfc; transition:var(--transition); margin-bottom:10px; }
+        .modal select:focus, .modal input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(99,102,241,0.06); }
+        .modal .hint { font-size:0.75rem; color:var(--text-secondary); margin-bottom:10px; line-height:1.4; }
+        .modal .hint a { color:var(--accent); text-decoration:underline; }
+        .modal .btn-row { margin-top:6px; gap:8px; }
+        .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+        .status-dot.on { background:var(--green); }
+        .status-dot.off { background:#d1d5db; }
+        .toast { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1f2937; color:#fff; padding:10px 20px; border-radius:24px; font-size:0.85rem; font-weight:500; z-index:200; animation: toastIn 0.3s ease-out, toastOut 0.3s ease-out 1.8s forwards; pointer-events:none; }
+        @keyframes toastIn { from{opacity:0; transform:translateX(-50%) translateY(-20px);} to{opacity:1; transform:translateX(-50%) translateY(0);} }
+        @keyframes toastOut { from{opacity:1;} to{opacity:0; transform:translateX(-50%) translateY(-10px);} }
+        @media (max-width:480px) {
+            .app-container { gap:12px; }
+            .card { padding:16px 12px; border-radius:16px; }
+            .header h1 { font-size:1.4rem; }
+            .header .icon-row { font-size:36px; }
+            .btn { padding:10px 16px; font-size:0.85rem; }
+            .tag { padding:7px 11px; font-size:0.74rem; }
+            .result-answer { font-size:1.25rem; }
+            .question-input { padding:12px 14px; font-size:0.9rem; }
+            .modal { padding:18px 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <span class="icon-row">🤖</span>
+            <h1>AI 决策助手</h1>
+            <span class="badge badge-ai" id="modeBadge">AI 模式</span>
+            <button class="settings-btn" id="settingsBtn" title="设置API">⚙️</button>
+        </div>
+        <div class="card">
+            <div class="input-section">
+                <input type="text" class="question-input" id="questionInput" placeholder='随便问，比如"我等会干嘛"或"中午吃什么"' autocomplete="off">
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="decideBtn">✨ 帮我决定</button>
+                    <button class="btn btn-outline btn-sm" id="localFallbackBtn">📦 离线模式</button>
+                </div>
+                <div class="quick-tags" id="quickTags">
+                    <span class="tag" data-q="中午吃什么？">🍚 吃啥</span>
+                    <span class="tag" data-q="我等会干嘛？">⏳ 等会干嘛</span>
+                    <span class="tag" data-q="先写数学还是英语？">📝 先写哪科</span>
+                    <span class="tag" data-q="几点睡觉合适？">😴 几点睡</span>
+                    <span class="tag" data-q="要不要去上课？">🏫 去上课吗</span>
+                    <span class="tag" data-q="做什么运动好？">⚽ 运动一下</span>
+                    <span class="tag" data-q="周末怎么安排？">📅 周末安排</span>
+                    <span class="tag" data-q="先洗头还是先洗澡？">🚿 洗护顺序</span>
+                </div>
+            </div>
+            <div class="result-area" id="resultArea">
+                <span id="resultThinking" style="display:none;" class="result-thinking"><span class="dot-flashing"><span></span><span></span><span></span></span> AI正在思考…</span>
+                <span id="resultText" class="result-answer"></span>
+                <span id="resultError" class="error-msg" style="display:none;"></span>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+        <div class="modal">
+            <h3>⚙️ API 设置</h3>
+            <label for="providerSelect">API 提供商</label>
+            <select id="providerSelect">
+                <option value="deepseek">DeepSeek（推荐·免费额度）</option>
+                <option value="siliconflow">硅基流动（免费额度）</option>
+                <option value="custom">自定义端点</option>
+            </select>
+            <label for="apiKeyInput">API Key</label>
+            <input type="password" id="apiKeyInput" placeholder="输入你的 API Key">
+            <div class="hint" id="keyHint">🔑 <a href="https://platform.deepseek.com/" target="_blank">点此注册DeepSeek</a> 送免费额度 · Key仅保存在你的浏览器中</div>
+            <div id="customUrlGroup" style="display:none;">
+                <label for="customUrlInput">自定义 API 地址</label>
+                <input type="text" id="customUrlInput" placeholder="https://api.xxx.com/v1/chat/completions">
+                <label for="customModelInput">模型名称</label>
+                <input type="text" id="customModelInput" placeholder="model-name">
+            </div>
+            <div class="hint" style="margin-top:8px;"><span class="status-dot" id="statusDot"></span> <span id="statusText">未配置</span></div>
+            <div class="btn-row">
+                <button class="btn btn-primary btn-sm" id="saveSettingsBtn">💾 保存设置</button>
+                <button class="btn btn-outline btn-sm" id="testApiBtn">🔍 测试连接</button>
+                <button class="btn btn-outline btn-sm" id="closeModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            // ========== 本地题库 ==========
+            const localDB = {
+                eat: ['食堂一楼：自选快餐 🍱','食堂二楼：麻辣烫 🍜','食堂的兰州拉面 🍝','食堂的饺子窗口 🥟','食堂的煲仔饭 🍚','食堂的煎饼果子 🥞','泡面加个蛋 🍳','校门口买份炒饭','食堂的酸辣粉','食堂的馄饨','食堂的铁板饭','食堂的盖浇饭','食堂的炸酱面','食堂的番茄鸡蛋面','食堂的素菜窗口（健康又便宜）','食堂的麻辣香锅（少拿点）','和室友拼单点外卖'],
+                drink: ['白开水（免费又健康）💧','食堂的豆浆 🥛','小卖部的柠檬茶 🍋','自带水杯泡的茶 🍵','蜜雪冰城柠檬水（4块）','瑞幸9.9元咖啡 ☕','牛奶 🥛','酸奶','食堂的紫菜蛋花汤（免费）'],
+                homework: ['先写数学，趁脑子清醒 ✏️','先写英语，阅读题刷刷快 📖','先写最难的，后面就轻松了 💪','先写最简单的，找找感觉','先写语文，练字静心','先写明天要交的那科！','列个清单，按截止时间排','先背单词，趁早上记忆力好'],
+                sleep: ['晚上10:30睡觉，明天精神好 😴','晚上11:00前必须上床 🛏️','晚上11:30睡吧，别太晚 🌙','现在立刻去洗漱，准备睡','宿舍熄灯就睡，不玩手机','今晚早点睡，明天有早课'],
+                freetime: ['去图书馆自习 📖','去操场跑两圈 🏃','在宿舍看部电影 🎬','补个觉，太困了 😴','整理一下书桌和衣柜','洗衣服，别攒了','给家里打个电话 📞','和室友聊聊天','刷会儿B站放松一下','看一本课外书','去校园里散步拍照 📷','写写日记','背20个单词（卷一下）','做做拉伸，活动筋骨','去喂校园里的猫 🐱'],
+                class: ['去！老师可能会点名 📋','去吧，坐在前排认真听','去！这堂课挺重要的','去，顺便去食堂吃个早饭','这节课还是去吧，别翘了','去！期末可能会考这个知识点'],
+                sport: ['去操场跑3公里 🏃','在宿舍做50个俯卧撑 💪','跳绳10分钟 ⬜','跟着B站视频做拉伸 🧘','去体育馆打羽毛球 🏸','绕校园走两圈 🚶','打篮球去！约上隔壁宿舍 🏀','今天休息，明天再动'],
+                weekend: ['睡到自然醒，然后去图书馆 📖','上午写作业，下午看电影 🎬','和同学去打场球 ⚽','打扫宿舍卫生，断舍离','整理这一周的笔记和错题','给家人打个视频电话 📞','去操场晒太阳发呆 ☀️','提前预习下周的课'],
+                order: ['先做截止时间最近的 ⏰','先做最费脑子的 🧠','先做最简单的热身','列个清单，按顺序一个个划掉 ✅','先做你最不想做的，后面就轻松了'],
+                wash: ['先洗头 💆','先洗澡 🛀','一起洗，省时间','洗完澡再单独洗头'],
+                meds: ['先吃药再洗澡 💊','先洗澡再吃药','洗完澡歇15分钟再吃药'],
+                binary: ['选第一个','选第二个','两个都试试看','折中一下','抛硬币决定吧 🪙'],
+                random: ['去图书馆自习吧 📖','在宿舍看部电影 🎬','给家里打个电话 📞','去操场散步 🚶','整理一下书桌','刷会儿B站','背20个单词','写写日记','做做拉伸','整理手机相册','和室友聊聊天']
+            };
+
+            function detectLocalCategory(text) {
+                const t = text.toLowerCase().replace(/\s+/g, '');
+                if (/吃|饭|食堂|外卖|午饭|晚餐|晚饭|早餐|早饭|夜宵|点餐|泡面/.test(t)) return 'eat';
+                if (/喝|饮|咖啡|奶茶|茶|水|饮料|可乐|奶|汁/.test(t) && !/吃/.test(t)) return 'drink';
+                if (/作业|先写|先做.*科|哪科|功课|做题|写完/.test(t)) return 'homework';
+                if (/复习|背|记|考试|备考|期末|期中|默写|公式|单词/.test(t)) return 'homework';
+                if (/几点睡|睡觉|该睡了|熬夜|熄灯|早起|起床/.test(t)) return 'sleep';
+                if (/去不去|要不要去|上课|翘课|逃课|点名/.test(t)) return 'class';
+                if (/运动|锻炼|跑步|游泳|打球|跳绳|瑜伽|健身/.test(t)) return 'sport';
+                if (/周末|周六|周日|假期.*干|放假/.test(t)) return 'weekend';
+                if (/先.*还是.*先|先后|顺序|哪个先|怎么安排/.test(t)) return 'order';
+                if (/洗头|洗澡|沐浴|刷牙|洗脸/.test(t)) return 'wash';
+                if (/药|吃药|服药/.test(t)) return 'meds';
+                if (/干嘛|干什么|做什么|等会|待会|接下来|无聊|没事.*干|空闲/.test(t)) return 'freetime';
+                if (/还是/.test(t)) return 'binary';
+                return 'random';
+            }
+
+            function getLocalAnswer(text) {
+                const cat = detectLocalCategory(text);
+                const pool = localDB[cat] || localDB['random'];
+                return pool[Math.floor(Math.random() * pool.length)];
+            }
+
+            // ========== API 配置管理 ==========
+            const STORAGE_KEY = 'ai_decision_settings';
+            let apiSettings = { provider: 'deepseek', apiKey: '', customUrl: '', customModel: '' };
+
+            function loadSettings() {
+                try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) apiSettings = { ...apiSettings, ...JSON.parse(saved) }; } catch(e){}
+            }
+            function saveSettings() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(apiSettings)); } catch(e){} }
+
+            function getApiConfig() {
+                const { provider, apiKey, customUrl, customModel } = apiSettings;
+                if (provider === 'deepseek') return { url: 'https://api.deepseek.com/v1/chat/completions', model: 'deepseek-chat', key: apiKey };
+                if (provider === 'siliconflow') return { url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3', key: apiKey };
+                if (provider === 'custom') return { url: customUrl, model: customModel, key: apiKey };
+                return null;
+            }
+
+            function isApiConfigured() {
+                const cfg = getApiConfig();
+                return cfg && cfg.key && cfg.key.trim().length > 0 && cfg.url && cfg.url.trim().length > 0;
+            }
+
+            // ========== AI 调用 ==========
+            async function callAI(question) {
+                const cfg = getApiConfig();
+                if (!cfg || !cfg.key || !cfg.url) throw new Error('API未配置');
+                const systemPrompt = `你是一个贴心的学生决策助手。用户是学生，预算有限。请针对他们的问题给出一个明确、具体、可执行的建议，贴近校园生活（食堂、自习、宿舍、免费活动等），语气友好幽默，2-4句话即可。`;
+                const resp = await fetch(cfg.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.key}` },
+                    body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: question }], max_tokens: 200, temperature: 0.9 })
+                });
+                if (!resp.ok) {
+                    const err = await resp.json().catch(()=>({}));
+                    if (resp.status === 401) throw new Error('API Key 无效');
+                    if (resp.status === 403) throw new Error('权限不足');
+                    if (resp.status === 429) throw new Error('请求太频繁');
+                    throw new Error(err.error?.message || `请求失败 (${resp.status})`);
+                }
+                const data = await resp.json();
+                return data.choices[0].message.content.trim();
+            }
+
+            // ========== DOM 元素 ==========
+            const questionInput = document.getElementById('questionInput');
+            const decideBtn = document.getElementById('decideBtn');
+            const localFallbackBtn = document.getElementById('localFallbackBtn');
+            const quickTags = document.getElementById('quickTags');
+            const resultThinking = document.getElementById('resultThinking');
+            const resultText = document.getElementById('resultText');
+            const resultError = document.getElementById('resultError');
+            const modeBadge = document.getElementById('modeBadge');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const providerSelect = document.getElementById('providerSelect');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const keyHint = document.getElementById('keyHint');
+            const customUrlGroup = document.getElementById('customUrlGroup');
+            const customUrlInput = document.getElementById('customUrlInput');
+            const customModelInput = document.getElementById('customModelInput');
+            const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+            const testApiBtn = document.getElementById('testApiBtn');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            function updateModeBadge() {
+                if (isApiConfigured()) {
+                    modeBadge.textContent = 'AI 模式'; modeBadge.className = 'badge badge-ai';
+                    statusDot.className = 'status-dot on'; statusText.textContent = '已配置 · AI模式就绪';
+                } else {
+                    modeBadge.textContent = '离线模式'; modeBadge.className = 'badge badge-local';
+                    statusDot.className = 'status-dot off'; statusText.textContent = '未配置API · 使用本地题库';
+                }
+            }
+
+            function showThinking() { resultThinking.style.display='flex'; resultText.classList.remove('show'); resultError.style.display='none'; }
+            function showResult(ans) { resultThinking.style.display='none'; resultError.style.display='none'; resultText.textContent=ans; resultText.classList.remove('show'); void resultText.offsetWidth; resultText.classList.add('show'); }
+            function showError(msg) { resultThinking.style.display='none'; resultText.classList.remove('show'); resultError.textContent='⚠️ '+msg; resultError.style.display='block'; }
+
+            function showToast(msg) {
+                const old = document.querySelector('.toast'); if (old) old.remove();
+                const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+                document.body.appendChild(t); setTimeout(()=>t.remove(), 2200);
+            }
+
+            async function handleDecide(questionText, forceLocal=false) {
+                const q = questionText.trim();
+                if (!q) {
+                    const rq = ['我等会干嘛？','中午吃什么？','做什么运动好？','课余时间干什么？'][Math.floor(Math.random()*4)];
+                    questionInput.value = rq; return handleDecide(rq, forceLocal);
+                }
+                showThinking(); decideBtn.disabled = true;
+                if (!forceLocal && isApiConfigured()) {
+                    try {
+                        const ans = await callAI(q);
+                        showResult(ans);
+                    } catch(e) {
+                        console.error(e);
+                        const local = getLocalAnswer(q);
+                        showResult(local);
+                        showToast('AI调用失败，已切换本地答案 · '+e.message);
+                    }
+                } else {
+                    await new Promise(r=>setTimeout(r, 400+Math.random()*600));
+                    showResult(getLocalAnswer(q));
+                    if (!isApiConfigured() && !forceLocal) showToast('💡 配置AI后可获得更智能的回答（点击右上角⚙️）');
+                }
+                decideBtn.disabled = false;
+            }
+
+            // ========== 事件绑定 ==========
+            decideBtn.addEventListener('click', ()=> handleDecide(questionInput.value));
+            localFallbackBtn.addEventListener('click', ()=> handleDecide(questionInput.value, true));
+            questionInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); handleDecide(questionInput.value); } });
+            quickTags.addEventListener('click', e=>{
+                const tag = e.target.closest('.tag'); if(!tag) return;
+                const q = tag.getAttribute('data-q'); if(q){ questionInput.value=q; handleDecide(q); }
+            });
+
+            // 设置弹窗
+            function openSettings() {
+                providerSelect.value = apiSettings.provider;
+                apiKeyInput.value = apiSettings.apiKey;
+                customUrlInput.value = apiSettings.customUrl;
+                customModelInput.value = apiSettings.customModel;
+                updateCustomFields(); updateModeBadge();
+                modalOverlay.style.display = 'flex';
+            }
+            function closeSettings() { modalOverlay.style.display = 'none'; }
+            function updateCustomFields() {
+                customUrlGroup.style.display = providerSelect.value === 'custom' ? 'block' : 'none';
+                if (providerSelect.value === 'deepseek') keyHint.innerHTML = '🔑 <a href="https://platform.deepseek.com/" target="_blank">点此注册DeepSeek</a> 送免费额度';
+                else if (providerSelect.value === 'siliconflow') keyHint.innerHTML = '🔑 <a href="https://siliconflow.cn/" target="_blank">点此注册硅基流动</a> 送14元额度';
+                else keyHint.innerHTML = '🔑 输入自定义API Key';
+            }
+            providerSelect.addEventListener('change', updateCustomFields);
+            saveSettingsBtn.addEventListener('click', ()=>{
+                apiSettings.provider = providerSelect.value;
+                apiSettings.apiKey = apiKeyInput.value.trim();
+                apiSettings.customUrl = customUrlInput.value.trim();
+                apiSettings.customModel = customModelInput.value.trim();
+                saveSettings(); updateModeBadge(); closeSettings(); showToast('✅ 设置已保存');
+            });
+            testApiBtn.addEventListener('click', async ()=>{
+                const key = apiKeyInput.value.trim();
+                const prov = providerSelect.value;
+                let url, model;
+                if (prov==='deepseek') { url='https://api.deepseek.com/v1/chat/completions'; model='deepseek-chat'; }
+                else if (prov==='siliconflow') { url='https://api.siliconflow.cn/v1/chat/completions'; model='deepseek-ai/DeepSeek-V3'; }
+                else { url=customUrlInput.value.trim(); model=customModelInput.value.trim(); }
+                if(!key) { showToast('⚠️ 请输入API Key'); return; }
+                if(!url) { showToast('⚠️ 请输入API地址'); return; }
+                showToast('🔍 正在测试…');
+                try {
+                    const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`}, body:JSON.stringify({model, messages:[{role:'user',content:'你好'}], max_tokens:5}) });
+                    if(r.ok) showToast('✅ 连接成功！');
+                    else { const e=await r.json().catch(()=>({})); showToast('❌ '+ (e.error?.message || `HTTP ${r.status}`)); }
+                } catch(e) { showToast('❌ 网络错误: '+e.message); }
+            });
+            closeModalBtn.addEventListener('click', closeSettings);
+            modalOverlay.addEventListener('click', e=>{ if(e.target===modalOverlay) closeSettings(); });
+            settingsBtn.addEventListener('click', openSettings);
+            document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSettings(); });
+
+            // 初始化
+            loadSettings();
+            updateModeBadge();
+            questionInput.value = '';
+            resultText.textContent = '';
+            resultThinking.style.display = 'none';
+            resultError.style.display = 'none';
+        })();
+    </script>
+    <!-- PWA Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register(
+                    URL.createObjectURL(new Blob([`
+                        const CACHE_NAME = 'decision-helper-v1';
+                        const urlsToCache = ['./', self.location.href];
+                        self.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(urlsToCache)).then(() => self.skipWaiting())));
+                        self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+                        self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))));
+                    `], { type: 'application/javascript' }))
+                ).then(() => console.log('✅ Service Worker 注册成功'))
+                .catch(err => console.log('Service Worker 注册失败', err));
+            });
+        }
+    </script>
+</body>
+</html>
